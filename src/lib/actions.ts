@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { getSessionUser } from "./session";
 import * as lmsr from "./lmsr";
@@ -17,6 +18,29 @@ export type ActionResult = { ok: true } | { ok: false; error: string };
 
 function fail(error: string): ActionResult {
   return { ok: false, error };
+}
+
+// Run a read-modify-write transaction at Serializable isolation so two
+// concurrent trades can't both act on the same market snapshot. On a
+// serialization conflict (P2034) Postgres aborts one — just retry it.
+async function serializableTx<T>(
+  fn: (tx: Prisma.TransactionClient) => Promise<T>
+): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await prisma.$transaction(fn, {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      });
+    } catch (e) {
+      if (
+        attempt < 3 &&
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === "P2034"
+      )
+        continue;
+      throw e;
+    }
+  }
 }
 
 function revalidateMarket(marketId: string) {
@@ -45,7 +69,7 @@ export async function createMarket(formData: FormData): Promise<void> {
     data: { question, criteria, b, creatorId: user.id, closesAt },
   });
 
-  notifyNewMarket(market, user.name);
+  await notifyNewMarket(market, user.name);
   revalidateMarket(market.id);
   redirect(`/market/${market.id}`);
 }
@@ -65,7 +89,7 @@ export async function trade(
   let bigTrade: BigTrade | null = null;
 
   try {
-    bigTrade = await prisma.$transaction(async (tx): Promise<BigTrade | null> => {
+    bigTrade = await serializableTx(async (tx): Promise<BigTrade | null> => {
       const market = await tx.market.findUniqueOrThrow({ where: { id: marketId } });
       if (market.status !== "OPEN") throw new Error("Market is closed.");
       if (market.closesAt && market.closesAt < new Date())
@@ -152,7 +176,7 @@ export async function trade(
     return fail(e instanceof Error ? e.message : "Trade failed.");
   }
 
-  if (bigTrade) notifyBigTrade(bigTrade); // only after the transaction committed
+  if (bigTrade) await notifyBigTrade(bigTrade); // only after the transaction committed
   revalidateMarket(marketId);
   return { ok: true };
 }
@@ -169,7 +193,7 @@ export async function resolveMarket(
   let paidOutCents = 0;
 
   try {
-    await prisma.$transaction(async (tx) => {
+    await serializableTx(async (tx) => {
       const market = await tx.market.findUniqueOrThrow({ where: { id: marketId } });
       if (market.status !== "OPEN") throw new Error("Already resolved.");
       if (market.creatorId !== user.id && !user.isAdmin)
@@ -202,7 +226,7 @@ export async function resolveMarket(
     return fail(e instanceof Error ? e.message : "Resolution failed.");
   }
 
-  notifyResolved({
+  await notifyResolved({
     marketId,
     question,
     outcome,

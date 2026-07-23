@@ -1,5 +1,7 @@
-// Outbound Discord webhook notifications. Fire-and-forget: a Discord outage
-// must never fail a trade.
+// Outbound Discord webhook notifications. Best-effort: a Discord outage must
+// never fail a trade. Callers await these (required on serverless — detached
+// promises get frozen when the function suspends), but errors are swallowed
+// and a 3s timeout caps the added latency.
 
 function appUrl(path: string): string {
   const base = process.env.APP_URL ?? "http://localhost:3000";
@@ -14,6 +16,7 @@ async function post(content: string) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+      signal: AbortSignal.timeout(3000),
     });
   } catch (e) {
     console.error("Discord webhook failed:", e);
@@ -23,7 +26,7 @@ async function post(content: string) {
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
 export function notifyNewMarket(m: { id: string; question: string }, creator: string) {
-  void post(
+  return post(
     `📈 **New market** by ${creator}: **${m.question}** — 50%\n${appUrl(`/market/${m.id}`)}`
   );
 }
@@ -40,7 +43,7 @@ export function notifyBigTrade(opts: {
 }) {
   const { marketId, question, trader, side, kind, spentBucks, before, after } = opts;
   const verb = kind === "BUY" ? "bought" : "sold";
-  void post(
+  return post(
     `🔥 **Big trade:** ${trader} ${verb} ${Math.round(spentBucks)} of ${side} on **${question}** — ${pct(before)} → ${pct(after)}\n${appUrl(`/market/${marketId}`)}`
   );
 }
@@ -58,7 +61,7 @@ export function notifyResolved(opts: {
     outcome === "VOID"
       ? "trades refunded"
       : `${Math.round(paidOutBucks)} bucks paid out`;
-  void post(
+  return post(
     `${emoji} **Resolved ${outcome}** by ${resolver}: **${question}** — ${tail}\n${appUrl(`/market/${marketId}`)}`
   );
 }

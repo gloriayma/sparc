@@ -11,15 +11,20 @@ always a live price even with 50 casual traders.
   Max house subsidy per market = `b·ln2` (~69 bucks at b=100).
 - A Discord webhook posts new markets, big trades (≥100 bucks or ≥10-point
   moves), and resolutions to your camp channel.
-- Money is integer cents in SQLite; every trade is a single transaction —
-  balances can't go negative or corrupt.
+- Money is integer cents in Postgres; every trade runs in a Serializable
+  transaction — balances can't go negative or corrupt, even under
+  concurrent trades.
 
 ## Run it locally
 
+Needs a Postgres URL — grab a free one at [neon.tech](https://neon.tech)
+(or `docker run -e POSTGRES_PASSWORD=pw -p 5432:5432 postgres`).
+
 ```bash
 npm install
-npx prisma db push   # creates prisma/dev.db
-npm run dev          # http://localhost:3000
+cp .env.example .env       # paste your DATABASE_URL
+npx prisma db push         # creates the tables
+npm run dev                # http://localhost:3000
 ```
 
 With no Discord credentials set, the login page offers a **dev-mode name
@@ -38,19 +43,22 @@ login** so you can try it immediately (disabled in production).
    `ADMIN_DISCORD_IDS=id1,id2`. Admins can resolve anyone's market (safety
    valve for disputes or absent creators).
 
-## Deploy
+## Deploy (Vercel + Neon, free)
 
-SQLite needs a persistent disk, so use Fly.io / Railway / Render / a VPS
-(not Vercel, unless you swap the datasource to Postgres — one line in
-`prisma/schema.prisma`).
+1. **Neon** — [neon.tech](https://neon.tech) → create project → copy the
+   connection string. Run `npx prisma db push` once locally against it to
+   create the tables.
+2. **Vercel** — [vercel.com/new](https://vercel.com/new) → import the
+   `gloriayma/sparcket` GitHub repo (framework auto-detects Next.js).
+3. **Env vars** (Vercel → Project → Settings → Environment Variables):
+   `DATABASE_URL` (Neon string), `SESSION_SECRET` (`openssl rand -hex 32`),
+   `APP_URL` (your `https://….vercel.app` URL — add it after the first
+   deploy, then redeploy), plus the `DISCORD_*` vars below.
+4. Point your Discord OAuth app's redirect URL at
+   `https://….vercel.app/api/auth/callback`.
 
-```bash
-npm run build && npm start
-```
-
-Set all env vars from `.env.example`; `SESSION_SECRET` is required in
-production. **Back up `prisma/dev.db`** (a cron `cp` is fine) — it is the
-entire economy.
+Pushes to `main` auto-deploy. Neon keeps ~7 days of point-in-time restore
+on the free tier — that's your ledger backup.
 
 ## How the market maker works
 
