@@ -4,8 +4,6 @@ import { getSessionUser } from "@/lib/session";
 import { price } from "@/lib/lmsr";
 import { bucks } from "@/lib/fmt";
 
-const MEDALS = ["🥇", "🥈", "🥉"];
-
 export default async function LeaderboardPage() {
   const me = await getSessionUser();
   if (!me) redirect("/login");
@@ -28,53 +26,38 @@ export default async function LeaderboardPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">Leaderboard</h1>
-      <p className="text-sm text-stone-500">
-        Net worth = cash + open positions at current prices. Everyone started
-        with 1,000.
-      </p>
-      <div className="divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white shadow-sm">
+      <h1>leaderboard</h1>
+      <ol className="divide-y divide-[color:var(--line)] border-y border-[color:var(--line)]">
         {ranked.map(({ u, netWorthCents }, i) => {
           const delta = netWorthCents - 100000;
+          const isMe = u.id === me.id;
           return (
-            <div
+            <li
               key={u.id}
-              className={`flex items-center gap-3 px-4 py-2.5 ${
-                u.id === me.id ? "bg-indigo-50" : ""
-              }`}
+              className="flex items-baseline gap-3 py-2.5"
             >
-              <span className="w-8 text-center text-sm font-bold text-stone-400">
-                {MEDALS[i] ?? i + 1}
+              <span className="w-6 text-right tabular-nums text-[color:var(--muted)]">
+                {i + 1}
               </span>
-              {u.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={u.avatarUrl} alt="" className="h-7 w-7 rounded-full" />
-              ) : (
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-stone-200 text-xs font-bold text-stone-500">
-                  {u.name[0]?.toUpperCase()}
-                </span>
-              )}
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">
+              <span className="min-w-0 flex-1 truncate">
                 {u.name}
-                {u.id === me.id && (
-                  <span className="ml-1 text-xs text-indigo-500">(you)</span>
+                {isMe && (
+                  <span className="ml-1 text-[color:var(--muted)]">(you)</span>
                 )}
               </span>
-              <span className="text-sm font-bold tabular-nums">
-                {bucks(netWorthCents)}
-              </span>
+              <span className="tabular-nums">{bucks(netWorthCents)}</span>
               <span
-                className={`w-16 text-right text-xs font-medium tabular-nums ${
-                  delta >= 0 ? "text-emerald-600" : "text-rose-600"
+                className={`w-16 text-right text-sm tabular-nums ${
+                  delta >= 0 ? "text-[color:var(--muted)]" : "text-[color:var(--accent)]"
                 }`}
               >
                 {delta >= 0 ? "+" : ""}
                 {bucks(delta)}
               </span>
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ol>
     </div>
   );
 }

@@ -1,11 +1,10 @@
 const ERRORS: Record<string, string> = {
-  "not-configured":
-    "Discord login isn't configured yet — set DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET.",
-  state: "Login expired or was tampered with. Try again.",
-  token: "Discord rejected the login. Try again.",
-  user: "Couldn't fetch your Discord profile. Try again.",
-  guilds: "Couldn't check your server membership. Try again.",
-  "not-a-member": "You need to be a member of the camp Discord server to join.",
+  "not-configured": "Discord login isn't configured.",
+  state: "Login expired. Try again.",
+  token: "Discord rejected the login.",
+  user: "Couldn't fetch your Discord profile.",
+  guilds: "Couldn't check server membership.",
+  "not-a-member": "Not a member of the camp server.",
 };
 
 export default async function LoginPage({
@@ -18,47 +17,23 @@ export default async function LoginPage({
     !process.env.DISCORD_CLIENT_ID && process.env.NODE_ENV !== "production";
 
   return (
-    <div className="mx-auto mt-16 max-w-sm space-y-6 text-center">
-      <div className="space-y-2">
-        <p className="text-5xl">🏕️</p>
-        <h1 className="text-2xl font-bold">Sparcket</h1>
-        <p className="text-stone-500">
-          Bet camp-bucks on what happens this summer. Everyone starts with
-          1,000. No refills — spend wisely.
-        </p>
-      </div>
+    <div className="max-w-sm space-y-6">
+      <h1>sparcket</h1>
 
       {error && (
-        <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
-          {ERRORS[error] ?? "Login failed. Try again."}
+        <p className="text-sm text-[color:var(--accent)]">
+          {ERRORS[error] ?? "Login failed."}
         </p>
       )}
 
-      <a
-        href="/api/auth/login"
-        className="block rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white shadow hover:bg-indigo-500"
-      >
-        Sign in with Discord
+      <a href="/api/auth/login" className="inline-block">
+        sign in with discord →
       </a>
 
       {devMode && (
-        <form
-          action="/api/auth/dev"
-          method="POST"
-          className="space-y-2 rounded-xl border border-dashed border-amber-300 bg-amber-50 p-4 text-left"
-        >
-          <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">
-            Dev mode (Discord not configured)
-          </p>
-          <input
-            name="name"
-            placeholder="Pick a name"
-            required
-            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
-          />
-          <button className="w-full rounded-lg bg-amber-500 px-3 py-2 text-sm font-semibold text-white hover:bg-amber-400">
-            Enter as test user
-          </button>
+        <form action="/api/auth/dev" method="POST" className="space-y-2 pt-6">
+          <input name="name" placeholder="name" required />
+          <button className="w-full">enter as test user</button>
         </form>
       )}
     </div>

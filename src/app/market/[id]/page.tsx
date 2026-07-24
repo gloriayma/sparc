@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { price } from "@/lib/lmsr";
-import { bucks, pct, DEPTH_LABELS } from "@/lib/fmt";
+import { bucks, pct } from "@/lib/fmt";
 import TradePanel from "./trade-panel";
 import ResolvePanel from "./resolve-panel";
 
@@ -41,64 +41,44 @@ export default async function MarketPage({
     market.status === "OPEN" && (market.creatorId === user.id || user.isAdmin);
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-5 shadow-sm">
-        <div className="flex items-start justify-between gap-4">
-          <h1 className="text-lg font-bold leading-snug">{market.question}</h1>
-          <div className="text-right">
-            <p
-              className={`text-4xl font-bold tabular-nums ${
-                market.status === "NO" ? "text-rose-700" : "text-emerald-700"
-              }`}
-            >
-              {market.status === "OPEN" || market.status === "VOID"
-                ? pct(p)
-                : market.status}
-            </p>
-            <p className="text-xs text-stone-400">
-              {market.status === "OPEN" ? "chance" : "final"}
-            </p>
-          </div>
+    <div className="space-y-8">
+      <section className="space-y-3">
+        <div className="flex items-start justify-between gap-6">
+          <h1 className="mb-0 flex-1">{market.question}</h1>
+          <span
+            className={`text-3xl font-bold tabular-nums ${
+              market.status === "NO" ? "text-[color:var(--accent)]" : ""
+            }`}
+          >
+            {market.status === "OPEN" || market.status === "VOID"
+              ? pct(p)
+              : market.status.toLowerCase()}
+          </span>
         </div>
 
-        <div className="h-2 w-full overflow-hidden rounded-full bg-rose-200">
-          <div
-            className="h-full rounded-full bg-emerald-500"
-            style={{ width: `${p * 100}%` }}
-          />
-        </div>
-
-        <p className="text-xs text-stone-500">
-          by {market.creator.name} · {DEPTH_LABELS[market.b] ?? market.b}
+        <p className="text-sm text-[color:var(--muted)]">
+          by {market.creator.name}
           {market.closesAt &&
-            ` · trading ${market.closesAt > new Date() ? "closes" : "closed"} ${market.closesAt.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`}
-          {market.status !== "OPEN" && " · resolved"}
+            ` · ${market.closesAt > new Date() ? "closes" : "closed"} ${market.closesAt.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`}
         </p>
 
-        <div className="rounded-lg bg-stone-50 p-3 text-sm text-stone-600">
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-400">
-            Resolution criteria
-          </p>
-          {market.criteria}
-        </div>
+        <p className="pt-2">{market.criteria}</p>
 
         {position && (position.sharesYes > 0.001 || position.sharesNo > 0.001) && (
-          <p className="text-sm">
-            <span className="font-semibold">Your position:</span>{" "}
+          <p className="text-sm text-[color:var(--muted)]">
+            you hold{" "}
             {position.sharesYes > 0.001 && (
-              <span className="text-emerald-700">
-                {position.sharesYes.toFixed(1)} YES
-              </span>
+              <span>{position.sharesYes.toFixed(1)} yes</span>
             )}
-            {position.sharesYes > 0.001 && position.sharesNo > 0.001 && " · "}
+            {position.sharesYes > 0.001 && position.sharesNo > 0.001 && ", "}
             {position.sharesNo > 0.001 && (
-              <span className="text-rose-700">
-                {position.sharesNo.toFixed(1)} NO
+              <span className="text-[color:var(--accent)]">
+                {position.sharesNo.toFixed(1)} no
               </span>
             )}
           </p>
         )}
-      </div>
+      </section>
 
       {tradingOpen && (
         <TradePanel
@@ -115,32 +95,30 @@ export default async function MarketPage({
       {canResolve && <ResolvePanel marketId={market.id} />}
 
       {trades.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-stone-500">
-            Recent trades
-          </h2>
-          <div className="divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white text-sm shadow-sm">
+        <section>
+          <h2 className="mb-3">recent trades</h2>
+          <ul className="divide-y divide-[color:var(--line)] border-y border-[color:var(--line)] text-sm">
             {trades.map((t) => (
-              <div key={t.id} className="flex items-center gap-2 px-4 py-2">
-                <span className="font-medium">{t.user.name}</span>
-                <span className="text-stone-500">
+              <li key={t.id} className="flex items-baseline gap-2 py-2">
+                <span>{t.user.name}</span>
+                <span className="text-[color:var(--muted)]">
                   {t.kind === "BUY" ? "bought" : "sold"}{" "}
                   {t.shares.toFixed(1)}{" "}
                   <span
                     className={
-                      t.side === "YES" ? "text-emerald-700" : "text-rose-700"
+                      t.side === "NO" ? "text-[color:var(--accent)]" : ""
                     }
                   >
-                    {t.side}
+                    {t.side.toLowerCase()}
                   </span>{" "}
-                  for {bucks(Math.abs(t.costCents))}
+                  · {bucks(Math.abs(t.costCents))}
                 </span>
-                <span className="ml-auto tabular-nums text-stone-400">
+                <span className="ml-auto tabular-nums text-[color:var(--muted)]">
                   → {pct(t.priceAfter)}
                 </span>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       )}
     </div>

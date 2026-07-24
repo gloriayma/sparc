@@ -29,78 +29,68 @@ export default async function PortfolioPage() {
   const netWorth = user.balanceCents + positionsValue;
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-xl font-bold">Portfolio</h1>
+    <div className="space-y-8">
+      <h1>portfolio</h1>
 
-      <div className="grid grid-cols-3 gap-3 text-center">
+      <dl className="grid grid-cols-3 gap-6 text-sm">
         {[
-          ["Cash", user.balanceCents],
-          ["Positions", positionsValue],
-          ["Net worth", netWorth],
+          ["cash", user.balanceCents],
+          ["positions", positionsValue],
+          ["net worth", netWorth],
         ].map(([label, cents]) => (
-          <div
-            key={label}
-            className="rounded-xl border border-stone-200 bg-white p-3 shadow-sm"
-          >
-            <p className="text-xs font-semibold uppercase tracking-wide text-stone-400">
-              {label}
-            </p>
-            <p className="text-lg font-bold tabular-nums">
-              {bucks(cents as number)}
-            </p>
+          <div key={label as string}>
+            <dt className="text-[color:var(--muted)]">{label}</dt>
+            <dd className="text-lg tabular-nums">{bucks(cents as number)}</dd>
           </div>
         ))}
-      </div>
+      </dl>
 
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-stone-300 p-8 text-center text-stone-500">
-          No open positions.{" "}
-          <Link href="/" className="font-medium text-indigo-600 hover:underline">
-            Find a market →
-          </Link>
+        <p className="text-[color:var(--muted)]">
+          no open positions.{" "}
+          <Link href="/">find a market →</Link>
         </p>
       ) : (
-        <div className="divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white shadow-sm">
+        <ul className="divide-y divide-[color:var(--line)] border-y border-[color:var(--line)]">
           {rows.map(({ pos, p, valueCents, plCents }) => (
-            <Link
-              key={pos.marketId}
-              href={`/market/${pos.marketId}`}
-              className="block px-4 py-3 transition hover:bg-stone-50"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <p className="min-w-0 flex-1 truncate text-sm font-medium">
-                  {pos.market.question}
-                </p>
-                <span className="text-sm tabular-nums text-stone-400">
-                  {pct(p)}
-                </span>
-              </div>
-              <div className="mt-1 flex items-center gap-3 text-xs text-stone-500">
-                {pos.sharesYes > 0.001 && (
-                  <span className="text-emerald-700">
-                    {pos.sharesYes.toFixed(1)} YES
+            <li key={pos.marketId}>
+              <Link
+                href={`/market/${pos.marketId}`}
+                className="block py-3 no-underline"
+              >
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 flex-1 truncate">
+                    {pos.market.question}
                   </span>
-                )}
-                {pos.sharesNo > 0.001 && (
-                  <span className="text-rose-700">
-                    {pos.sharesNo.toFixed(1)} NO
+                  <span className="tabular-nums text-[color:var(--muted)]">
+                    {pct(p)}
                   </span>
-                )}
-                <span className="ml-auto tabular-nums">
-                  worth {bucks(valueCents)}
-                </span>
-                <span
-                  className={`tabular-nums font-medium ${
-                    plCents >= 0 ? "text-emerald-600" : "text-rose-600"
-                  }`}
-                >
-                  {plCents >= 0 ? "+" : ""}
-                  {bucks(plCents)}
-                </span>
-              </div>
-            </Link>
+                </div>
+                <div className="mt-1 flex items-baseline gap-3 text-sm text-[color:var(--muted)]">
+                  {pos.sharesYes > 0.001 && (
+                    <span>{pos.sharesYes.toFixed(1)} yes</span>
+                  )}
+                  {pos.sharesNo > 0.001 && (
+                    <span className="text-[color:var(--accent)]">
+                      {pos.sharesNo.toFixed(1)} no
+                    </span>
+                  )}
+                  <span className="ml-auto tabular-nums">
+                    {bucks(valueCents)}
+                  </span>
+                  <span
+                    className={`tabular-nums ${
+                      plCents >= 0 ? "" : "text-[color:var(--accent)]"
+                    }`}
+                  >
+                    {plCents >= 0 ? "+" : ""}
+                    {bucks(plCents)}
+                  </span>
+                </div>
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

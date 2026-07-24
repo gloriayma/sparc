@@ -17,28 +17,27 @@ export default function TradePanel(props: {
   sharesYes: number;
   sharesNo: number;
 }) {
-  const { marketId, qYes, qNo, b, balanceCents, sharesYes, sharesNo } = props;
+  const { marketId, qYes, qNo, b, sharesYes, sharesNo } = props;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [kind, setKind] = useState<"BUY" | "SELL">("BUY");
   const [side, setSide] = useState<lmsr.Side>("YES");
-  const [amount, setAmount] = useState(""); // BUY: bucks; SELL: shares
+  const [amount, setAmount] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const amt = parseFloat(amount);
   const held = side === "YES" ? sharesYes : sharesNo;
 
-  // Live preview, same math the server runs.
   let preview: string | null = null;
   if (Number.isFinite(amt) && amt > 0) {
     if (kind === "BUY") {
       const shares = lmsr.sharesForSpend(qYes, qNo, b, side, amt);
       const next = lmsr.applyShares(qYes, qNo, side, shares);
-      preview = `≈ ${shares.toFixed(1)} shares · price → ${pct(lmsr.price(next.qYes, next.qNo, b))} · pays ${shares.toFixed(0)} if ${side}`;
+      preview = `${shares.toFixed(1)} shares → ${pct(lmsr.price(next.qYes, next.qNo, b))}`;
     } else if (amt <= held + 1e-6) {
       const proceeds = lmsr.proceedsForSale(qYes, qNo, b, side, Math.min(amt, held));
       const next = lmsr.applyShares(qYes, qNo, side, -Math.min(amt, held));
-      preview = `≈ ${proceeds.toFixed(2)} bucks · price → ${pct(lmsr.price(next.qYes, next.qNo, b))}`;
+      preview = `${proceeds.toFixed(2)} bucks → ${pct(lmsr.price(next.qYes, next.qNo, b))}`;
     }
   }
 
@@ -60,23 +59,34 @@ export default function TradePanel(props: {
     });
   }
 
-  const tab = (active: boolean) =>
-    `flex-1 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
-      active ? "bg-white shadow" : "text-stone-500 hover:text-stone-800"
+  const tabCls = (active: boolean) =>
+    `flex-1 border-0 border-b p-0 pb-1 !rounded-none ${
+      active
+        ? "border-[color:var(--ink)] text-[color:var(--ink)]"
+        : "border-transparent text-[color:var(--muted)]"
+    }`;
+
+  const sideCls = (active: boolean, isNo: boolean) =>
+    `flex-1 ${
+      active
+        ? isNo
+          ? "border-[color:var(--accent)] text-[color:var(--accent)]"
+          : "border-[color:var(--line-strong)]"
+        : "text-[color:var(--muted)]"
     }`;
 
   return (
-    <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
-      <div className="flex gap-1 rounded-lg bg-stone-100 p-1">
-        <button className={tab(kind === "BUY")} onClick={() => setKind("BUY")}>
-          Buy
+    <div className="space-y-3 border-y border-[color:var(--line)] py-5">
+      <div className="flex gap-6 text-sm">
+        <button className={tabCls(kind === "BUY")} onClick={() => setKind("BUY")}>
+          buy
         </button>
         <button
-          className={tab(kind === "SELL")}
+          className={tabCls(kind === "SELL")}
           onClick={() => setKind("SELL")}
           disabled={sharesYes < 0.001 && sharesNo < 0.001}
         >
-          Sell
+          sell
         </button>
       </div>
 
@@ -85,25 +95,19 @@ export default function TradePanel(props: {
           <button
             key={s}
             onClick={() => setSide(s)}
-            className={`flex-1 rounded-lg border-2 px-3 py-2 font-bold transition ${
-              side === s
-                ? s === "YES"
-                  ? "border-emerald-500 bg-emerald-50 text-emerald-700"
-                  : "border-rose-500 bg-rose-50 text-rose-700"
-                : "border-stone-200 text-stone-400 hover:border-stone-300"
-            }`}
+            className={sideCls(side === s, s === "NO")}
           >
-            {s}
+            {s.toLowerCase()}
             {kind === "SELL" && (
-              <span className="block text-xs font-normal">
-                {(s === "YES" ? sharesYes : sharesNo).toFixed(1)} held
+              <span className="ml-1 text-xs">
+                ({(s === "YES" ? sharesYes : sharesNo).toFixed(1)})
               </span>
             )}
           </button>
         ))}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex gap-2">
         <input
           type="number"
           inputMode="decimal"
@@ -111,15 +115,15 @@ export default function TradePanel(props: {
           step="any"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
-          placeholder={kind === "BUY" ? "Bucks to spend" : "Shares to sell"}
-          className="w-full rounded-lg border border-stone-300 px-3 py-2 tabular-nums"
+          placeholder={kind === "BUY" ? "bucks" : "shares"}
+          className="tabular-nums"
         />
         {kind === "BUY" ? (
           QUICK_BUYS.map((q) => (
             <button
               key={q}
               onClick={() => setAmount(String(q))}
-              className="rounded-lg bg-stone-100 px-2.5 py-2 text-sm font-medium text-stone-600 hover:bg-stone-200"
+              className="text-sm text-[color:var(--muted)]"
             >
               {q}
             </button>
@@ -127,33 +131,25 @@ export default function TradePanel(props: {
         ) : (
           <button
             onClick={() => setAmount(String(held))}
-            className="rounded-lg bg-stone-100 px-2.5 py-2 text-sm font-medium text-stone-600 hover:bg-stone-200"
+            className="text-sm text-[color:var(--muted)]"
           >
-            Max
+            max
           </button>
         )}
       </div>
 
-      {preview && <p className="text-sm text-stone-500">{preview}</p>}
-      {error && <p className="text-sm text-rose-600">{error}</p>}
+      {preview && (
+        <p className="text-sm text-[color:var(--muted)]">{preview}</p>
+      )}
+      {error && <p className="text-sm text-[color:var(--accent)]">{error}</p>}
 
       <button
         onClick={submit}
         disabled={pending || !Number.isFinite(amt) || amt <= 0}
-        className={`w-full rounded-xl px-4 py-3 font-semibold text-white shadow transition disabled:opacity-40 ${
-          side === "YES"
-            ? "bg-emerald-600 hover:bg-emerald-500"
-            : "bg-rose-600 hover:bg-rose-500"
-        }`}
+        className="w-full"
       >
-        {pending
-          ? "…"
-          : `${kind === "BUY" ? "Buy" : "Sell"} ${side}`}
+        {pending ? "…" : `${kind === "BUY" ? "buy" : "sell"} ${side.toLowerCase()}`}
       </button>
-
-      <p className="text-center text-xs text-stone-400">
-        Balance: {(balanceCents / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })} bucks
-      </p>
     </div>
   );
 }

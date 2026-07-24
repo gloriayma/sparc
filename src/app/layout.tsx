@@ -6,8 +6,8 @@ import { logout } from "@/lib/actions";
 import { bucks } from "@/lib/fmt";
 
 export const metadata: Metadata = {
-  title: "Sparcket",
-  description: "Play-money prediction markets for camp",
+  title: "sparcket",
+  description: "prediction markets",
 };
 
 export default async function RootLayout({
@@ -19,49 +19,36 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body>
-        <header className="sticky top-0 z-10 border-b border-stone-200 bg-white/90 backdrop-blur">
-          <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
-            <Link href="/" className="text-lg font-bold tracking-tight">
-              🏕️ Sparcket
+        <div className="mx-auto max-w-[720px] px-8 pt-[8vh] pb-16">
+          <header className="mb-10 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-[0.95rem]">
+            <Link href="/" className="font-bold no-underline">
+              sparcket
             </Link>
-            <nav className="flex gap-3 text-sm font-medium text-stone-600">
-              <Link href="/" className="hover:text-stone-900">Markets</Link>
-              <Link href="/create" className="hover:text-stone-900">Create</Link>
-              <Link href="/portfolio" className="hover:text-stone-900">Portfolio</Link>
-              <Link href="/leaderboard" className="hover:text-stone-900">Leaders</Link>
+            <nav className="flex gap-4 text-[color:var(--muted)]">
+              <Link href="/">markets</Link>
+              <Link href="/create">create</Link>
+              <Link href="/portfolio">portfolio</Link>
+              <Link href="/leaderboard">leaders</Link>
             </nav>
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex items-baseline gap-3 text-[color:var(--muted)]">
               {user ? (
                 <>
-                  <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-sm font-semibold text-amber-800">
-                    {bucks(user.balanceCents)} ʙ
+                  <span className="tabular-nums text-[color:var(--ink)]">
+                    {bucks(user.balanceCents)}ʙ
                   </span>
-                  {user.avatarUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={user.avatarUrl}
-                      alt=""
-                      className="h-7 w-7 rounded-full"
-                    />
-                  )}
-                  <form action={logout}>
-                    <button className="text-xs text-stone-400 hover:text-stone-700">
-                      Sign out
+                  <form action={logout} className="inline">
+                    <button className="border-0 p-0 text-[0.85rem] underline">
+                      sign out
                     </button>
                   </form>
                 </>
               ) : (
-                <Link
-                  href="/login"
-                  className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500"
-                >
-                  Sign in
-                </Link>
+                <Link href="/login">sign in</Link>
               )}
             </div>
-          </div>
-        </header>
-        <main className="mx-auto max-w-3xl px-4 py-6">{children}</main>
+          </header>
+          <main>{children}</main>
+        </div>
       </body>
     </html>
   );

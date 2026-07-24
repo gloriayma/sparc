@@ -27,34 +27,32 @@ export default function ResolvePanel({ marketId }: { marketId: string }) {
   }
 
   return (
-    <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4">
-      <p className="text-sm font-semibold text-amber-800">
-        You created this market — resolve it when the outcome is known.
-      </p>
+    <div className="space-y-2 border-y border-[color:var(--line)] py-4">
+      <p className="text-sm text-[color:var(--muted)]">resolve</p>
       <div className="flex gap-2">
         <button
           onClick={() => resolve("YES")}
           disabled={pending}
-          className="flex-1 rounded-lg bg-emerald-600 px-3 py-2 font-semibold text-white hover:bg-emerald-500 disabled:opacity-40"
+          className="flex-1"
         >
-          YES
+          yes
         </button>
         <button
           onClick={() => resolve("NO")}
           disabled={pending}
-          className="flex-1 rounded-lg bg-rose-600 px-3 py-2 font-semibold text-white hover:bg-rose-500 disabled:opacity-40"
+          className="flex-1 text-[color:var(--accent)]"
         >
-          NO
+          no
         </button>
         <button
           onClick={() => resolve("VOID")}
           disabled={pending}
-          className="rounded-lg bg-stone-400 px-3 py-2 font-semibold text-white hover:bg-stone-300 disabled:opacity-40"
+          className="text-[color:var(--muted)]"
         >
-          Void
+          void
         </button>
       </div>
-      {error && <p className="text-sm text-rose-600">{error}</p>}
+      {error && <p className="text-sm text-[color:var(--accent)]">{error}</p>}
     </div>
   );
 }
